@@ -1,0 +1,15 @@
+﻿# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local Strava tokens, exports & secrets
+stravaOut/
+secrets/
+*.key.json
+tokens.json
+
+# dbt local artifacts
+dbtStrava/target/
+dbtStrava/dbt_packages/
+dbtStrava/logs/
