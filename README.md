@@ -1,0 +1,2 @@
+# StravaAnalytics
+Getting Strava data via API - ingesting into a BigQuery data warehouse (Medallion architecture with JSON staging) - transforming with dbt Core - preparing a Gold reporting layer for Looker Studio.
