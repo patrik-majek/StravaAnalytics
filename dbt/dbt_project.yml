@@ -1,0 +1,19 @@
+name: strava_analytics
+version: "1.0.0"
+config-version: 2
+
+profile: strava_bigquery
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+models:
+  strava_analytics:
+    core:
+      +schema: core
+      +materialized: incremental
+      +incremental_strategy: merge
+      +unique_key: ActivityId
+    marts:
+      +schema: rpt
+      +materialized: view

@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 .venv/
 __pycache__/
 *.pyc
@@ -13,3 +13,8 @@ tokens.json
 dbtStrava/target/
 dbtStrava/dbt_packages/
 dbtStrava/logs/
+# Local dbt Core venv & artifacts
+.venv-dbt/
+dbt/target/
+dbt/logs/
+logs/
