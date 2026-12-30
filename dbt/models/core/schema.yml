@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: Activities
-    description: Deduplicated Strava activities in UpperCamel with derived distance and race flags.
+    description: Deduplicated Strava activities in UpperCamel with derived distance, race flags, RowHash, and IsActive.
     columns:
       - name: ActivityId
         tests:
@@ -11,8 +11,19 @@ models:
       - name: GlobalActivityId
         tests:
           - not_null
+      - name: ActivityName
+        tests:
+          - not_null:
+              config:
+                where: "IsActive = 1"
       - name: WorkoutTag
         tests:
           - accepted_values:
               arguments:
                 values: ['Default', 'Race', 'Long Run', 'Workout']
+      - name: RowHash
+        tests:
+          - not_null
+      - name: IsActive
+        tests:
+          - not_null
