@@ -26,4 +26,5 @@ SELECT
   AvgHrBpm,
   MaxHrBpm,
   IngestedAt
-FROM `stravaanalytics-518723.core.Activities`;
+FROM `stravaanalytics-518723.core.Activities`
+WHERE IsActive = 1;

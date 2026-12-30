@@ -11,4 +11,5 @@ SELECT
   ROUND(AVG(AvgHrBpm), 1) AS AvgHrBpm,
   ROUND(AVG(SAFE_DIVIDE(MovingTimeS / 60.0, NULLIF(DistanceKm, 0))), 2) AS AvgPaceMinPerKm
 FROM `stravaanalytics-518723.core.Activities`
+WHERE IsActive = 1
 GROUP BY 1, 2, 3;

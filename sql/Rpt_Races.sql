@@ -13,4 +13,5 @@ SELECT
   MaxHrBpm,
   ROUND(SAFE_DIVIDE(MovingTimeS / 60.0, NULLIF(DistanceKm, 0)), 2) AS PaceMinPerKm
 FROM `stravaanalytics-518723.core.Activities`
-WHERE IsRace = TRUE;
+WHERE IsActive = 1
+  AND IsRace = TRUE;

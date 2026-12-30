@@ -28,6 +28,35 @@ USING (
       IngestedAt
     FROM Deduped
     WHERE RowNum = 1
+  ),
+  Enriched AS (
+    SELECT
+      ActivityId,
+      GlobalActivityId,
+      ActivityName,
+      SportType,
+      WorkoutType,
+      CASE WorkoutType
+        WHEN 1 THEN 'Race'
+        WHEN 2 THEN 'Long Run'
+        WHEN 3 THEN 'Workout'
+        WHEN 11 THEN 'Race'
+        WHEN 12 THEN 'Workout'
+        ELSE 'Default'
+      END AS WorkoutTag,
+      WorkoutType IN (1, 11) AS IsRace,
+      StartDateUtc,
+      StartDateLocal,
+      DistanceM,
+      DistanceKm,
+      MovingTimeS,
+      ElapsedTimeS,
+      ElevationGainM,
+      AvgSpeedMps,
+      AvgHrBpm,
+      MaxHrBpm,
+      IngestedAt
+    FROM Parsed
   )
   SELECT
     ActivityId,
@@ -35,15 +64,8 @@ USING (
     ActivityName,
     SportType,
     WorkoutType,
-    CASE WorkoutType
-      WHEN 1 THEN 'Race'
-      WHEN 2 THEN 'Long Run'
-      WHEN 3 THEN 'Workout'
-      WHEN 11 THEN 'Race'
-      WHEN 12 THEN 'Workout'
-      ELSE 'Default'
-    END AS WorkoutTag,
-    WorkoutType IN (1, 11) AS IsRace,
+    WorkoutTag,
+    IsRace,
     StartDateUtc,
     StartDateLocal,
     DistanceM,
@@ -54,11 +76,23 @@ USING (
     AvgSpeedMps,
     AvgHrBpm,
     MaxHrBpm,
+    TO_HEX(SHA256(TO_JSON_STRING(STRUCT(
+      ActivityName, SportType, WorkoutType, WorkoutTag, IsRace,
+      StartDateUtc, StartDateLocal, DistanceM, DistanceKm,
+      MovingTimeS, ElapsedTimeS, ElevationGainM, AvgSpeedMps,
+      AvgHrBpm, MaxHrBpm
+    )))) AS RowHash,
+    1 AS IsActive,
     IngestedAt
-  FROM Parsed
+  FROM Enriched
 ) AS S
 ON T.ActivityId = S.ActivityId
-WHEN MATCHED AND S.IngestedAt > T.IngestedAt THEN
+WHEN MATCHED AND (
+  T.RowHash != S.RowHash
+  OR T.RowHash IS NULL
+  OR T.IsActive != 1
+  OR T.IsActive IS NULL
+) THEN
   UPDATE SET
     T.GlobalActivityId = S.GlobalActivityId,
     T.ActivityName = S.ActivityName,
@@ -76,15 +110,17 @@ WHEN MATCHED AND S.IngestedAt > T.IngestedAt THEN
     T.AvgSpeedMps = S.AvgSpeedMps,
     T.AvgHrBpm = S.AvgHrBpm,
     T.MaxHrBpm = S.MaxHrBpm,
+    T.RowHash = S.RowHash,
+    T.IsActive = S.IsActive,
     T.IngestedAt = S.IngestedAt
-WHEN NOT MATCHED THEN
+WHEN NOT MATCHED BY TARGET THEN
   INSERT (
     ActivityId, GlobalActivityId, ActivityName, SportType, WorkoutType, WorkoutTag, IsRace,
     StartDateUtc, StartDateLocal, DistanceM, DistanceKm, MovingTimeS, ElapsedTimeS,
-    ElevationGainM, AvgSpeedMps, AvgHrBpm, MaxHrBpm, IngestedAt
+    ElevationGainM, AvgSpeedMps, AvgHrBpm, MaxHrBpm, RowHash, IsActive, IngestedAt
   )
   VALUES (
     S.ActivityId, S.GlobalActivityId, S.ActivityName, S.SportType, S.WorkoutType, S.WorkoutTag, S.IsRace,
     S.StartDateUtc, S.StartDateLocal, S.DistanceM, S.DistanceKm, S.MovingTimeS, S.ElapsedTimeS,
-    S.ElevationGainM, S.AvgSpeedMps, S.AvgHrBpm, S.MaxHrBpm, S.IngestedAt
+    S.ElevationGainM, S.AvgSpeedMps, S.AvgHrBpm, S.MaxHrBpm, S.RowHash, S.IsActive, S.IngestedAt
   );
