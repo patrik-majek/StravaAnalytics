@@ -128,13 +128,15 @@ def append_raw_activities(
       SELECT
         CAST(JSON_VALUE(item, '$.ActivityId') AS INT64) AS ActivityId,
         SAFE.PARSE_JSON(JSON_QUERY(item, '$.Payload')) AS Payload,
-        TIMESTAMP(JSON_VALUE(item, '$.IngestedAt')) AS IngestedAt
+        TIMESTAMP(JSON_VALUE(item, '$.IngestedAt')) AS IngestedAt,
+        JSON_VALUE(item, '$.SourceName') AS SourceName,
+        JSON_VALUE(item, '$.SourceType') AS SourceType
       FROM UNNEST(@activities) AS item
     ) AS S
     ON T.ActivityId = S.ActivityId AND T.IngestedAt = S.IngestedAt
     WHEN NOT MATCHED THEN
-      INSERT (ActivityId, Payload, IngestedAt)
-      VALUES (S.ActivityId, S.Payload, S.IngestedAt);
+      INSERT (ActivityId, Payload, IngestedAt, SourceName, SourceType)
+      VALUES (S.ActivityId, S.Payload, S.IngestedAt, S.SourceName, S.SourceType);
     """
 
     for i in range(0, len(activities), batch_size):
@@ -145,6 +147,8 @@ def append_raw_activities(
                     "ActivityId": int(act["id"]),
                     "Payload": act,
                     "IngestedAt": ingested_at,
+                    "SourceName": STRAVA_ACTIVITIES_URL,
+                    "SourceType": "API",
                 },
                 separators=(",", ":"),
                 ensure_ascii=False,
@@ -175,17 +179,19 @@ def rotate_and_trim_staging(
           ActivityId,
           Payload,
           IngestedAt,
+          SourceName,
+          SourceType,
           DENSE_RANK() OVER (ORDER BY IngestedAt DESC) AS ingest_rank
         FROM `{project_id}.stg.RawActivities`
       )
-      SELECT ActivityId, Payload, IngestedAt
+      SELECT ActivityId, Payload, IngestedAt, SourceName, SourceType
       FROM Ranked
       WHERE ingest_rank > 2
     ) AS S
     ON T.ActivityId = S.ActivityId AND T.IngestedAt = S.IngestedAt
     WHEN NOT MATCHED THEN
-      INSERT (ActivityId, Payload, IngestedAt)
-      VALUES (S.ActivityId, S.Payload, S.IngestedAt);
+      INSERT (ActivityId, Payload, IngestedAt, SourceName, SourceType)
+      VALUES (S.ActivityId, S.Payload, S.IngestedAt, S.SourceName, S.SourceType);
     """
 
     trim_stg_sql = f"""
