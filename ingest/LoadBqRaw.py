@@ -10,8 +10,6 @@ from google.cloud import bigquery
 
 STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token"
 STRAVA_ACTIVITIES_URL = "https://www.strava.com/api/v3/athlete/activities"
-REPO_ROOT = Path(__file__).resolve().parent.parent
-MERGE_SQL_PATH = REPO_ROOT / "sql" / "Core_Merge_Activities.sql"
 
 
 def get_env_required(name: str) -> str:
@@ -121,8 +119,6 @@ def append_raw_activities(
     activities: list[dict[str, Any]],
     ingested_at: str,
 ) -> None:
-    client.delete_table(f"{project_id}.stg._RawActivitiesStage", not_found_ok=True)
-
     target_table = f"{project_id}.stg.RawActivities"
     batch_size = 200
 
@@ -226,13 +222,6 @@ def rotate_and_trim_staging(
     print("Rotated stg.RawActivities (keep 2) -> RawActivitiesArchive (keep 4).")
 
 
-def run_core_merge(client: bigquery.Client, project_id: str, location: str) -> None:
-    sql = MERGE_SQL_PATH.read_text(encoding="utf-8")
-    sql = sql.replace("stravaanalytics-518723", project_id)
-    client.query(sql, location=location).result()
-    print("Executed core.Activities upsert merge.")
-
-
 def soft_delete_missing_on_full_backfill(
     client: bigquery.Client,
     project_id: str,
@@ -268,7 +257,6 @@ def main() -> None:
     ingested_at = datetime.now(timezone.utc).isoformat()
     append_raw_activities(bq_client, project_id, location, activities, ingested_at)
     rotate_and_trim_staging(bq_client, project_id, location)
-    run_core_merge(bq_client, project_id, location)
 
     if full_backfill:
         soft_delete_missing_on_full_backfill(bq_client, project_id, location)

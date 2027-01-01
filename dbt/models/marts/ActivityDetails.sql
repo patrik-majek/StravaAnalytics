@@ -13,3 +13,4 @@ SELECT
   ROUND(SAFE_DIVIDE(MovingTimeS / 60.0, NULLIF(DistanceKm, 0)), 2) AS PaceMinPerKm,
   AvgHrBpm, MaxHrBpm, IngestedAt
 FROM {{ ref('Activities') }}
+WHERE IsActive = 1

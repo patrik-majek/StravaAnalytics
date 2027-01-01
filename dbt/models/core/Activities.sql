@@ -66,5 +66,21 @@ SELECT
   AvgSpeedMps,
   AvgHrBpm,
   MaxHrBpm,
+  TO_HEX(SHA256(TO_JSON_STRING(STRUCT(
+    ActivityName, SportType, WorkoutType,
+    CASE WorkoutType
+      WHEN 1 THEN 'Race'
+      WHEN 2 THEN 'Long Run'
+      WHEN 3 THEN 'Workout'
+      WHEN 11 THEN 'Race'
+      WHEN 12 THEN 'Workout'
+      ELSE 'Default'
+    END AS WorkoutTag,
+    WorkoutType IN (1, 11) AS IsRace,
+    StartDateUtc, StartDateLocal, DistanceM, DistanceKm,
+    MovingTimeS, ElapsedTimeS, ElevationGainM, AvgSpeedMps,
+    AvgHrBpm, MaxHrBpm
+  )))) AS RowHash,
+  1 AS IsActive,
   IngestedAt
 FROM Parsed
